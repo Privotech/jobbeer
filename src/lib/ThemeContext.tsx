@@ -18,6 +18,18 @@ export interface ThemeOption {
 }
 
 export const THEME_OPTIONS: Record<ThemeColor, ThemeOption> = {
+  emerald: {
+    id: 'emerald',
+    name: 'Marketplace Green',
+    badge: 'Signature Fiverr Palette',
+    colorHex: '#1dbf73',
+    gradient: 'from-[#1dbf73] to-[#0e7a46]',
+    buttonClass: 'bg-[#1dbf73] hover:bg-[#19a463] text-white',
+    badgeClass: 'bg-[#edfbf3] text-[#0e7a46] border-[#b8f0d0]',
+    borderClass: 'border-[#1dbf73]',
+    textClass: 'text-[#1dbf73]',
+    bgLightClass: 'bg-[#edfbf3]',
+  },
   cobalt: {
     id: 'cobalt',
     name: 'Ocean Cobalt',
@@ -29,18 +41,6 @@ export const THEME_OPTIONS: Record<ThemeColor, ThemeOption> = {
     borderClass: 'border-blue-500',
     textClass: 'text-blue-600',
     bgLightClass: 'bg-blue-50/50',
-  },
-  emerald: {
-    id: 'emerald',
-    name: 'FinTech Emerald',
-    badge: 'High-Trust Marketplace',
-    colorHex: '#059669',
-    gradient: 'from-emerald-600 via-teal-600 to-emerald-700',
-    buttonClass: 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-500/20',
-    badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200/80',
-    borderClass: 'border-emerald-500',
-    textClass: 'text-emerald-600',
-    bgLightClass: 'bg-emerald-50/50',
   },
   indigo: {
     id: 'indigo',
@@ -87,22 +87,24 @@ interface ThemeContextType {
 }
 
 const ThemeContext = createContext<ThemeContextType>({
-  theme: 'cobalt',
+  theme: 'emerald',
   setTheme: () => {},
-  currentOption: THEME_OPTIONS.cobalt,
+  currentOption: THEME_OPTIONS.emerald,
 });
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<ThemeColor>('cobalt');
+  const [theme, setThemeState] = useState<ThemeColor>('emerald');
 
   useEffect(() => {
     try {
-      const saved = localStorage.getItem('globalhire_theme_color') as ThemeColor;
+      const saved = localStorage.getItem('globalhire_theme_v2') as ThemeColor;
       if (saved && THEME_OPTIONS[saved]) {
         requestAnimationFrame(() => {
           setThemeState(saved);
         });
         document.documentElement.setAttribute('data-theme', saved);
+      } else {
+        document.documentElement.setAttribute('data-theme', 'emerald');
       }
     } catch {
       // Ignore localStorage error
@@ -112,7 +114,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     try {
       document.documentElement.setAttribute('data-theme', theme);
-      localStorage.setItem('globalhire_theme_color', theme);
+      localStorage.setItem('globalhire_theme_v2', theme);
     } catch {
       // Ignore localStorage error
     }

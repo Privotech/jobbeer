@@ -7,12 +7,10 @@ import {
   Search,
   MapPin,
   Sparkles,
-  Zap,
   Crown,
-  Briefcase,
-  CheckCircle,
-  FileText,
-  DollarSign,
+  SlidersHorizontal,
+  LayoutGrid,
+  List,
 } from 'lucide-react';
 
 interface JobSeekerDashboardProps {
@@ -23,9 +21,14 @@ interface JobSeekerDashboardProps {
   onApplyJob: (job: Job) => void;
   onToggleSaveJob: (jobId: string) => void;
   onOpenProfile: () => void;
-  onOpenAiAssistant?: (job?: Job, tab?: 'cv_optimizer' | 'cover_letter' | 'match_prep' | 'freelance_pitch') => void;
+  onOpenAiAssistant?: (
+    job?: Job,
+    tab?: 'cv_optimizer' | 'cover_letter' | 'match_prep' | 'freelance_pitch'
+  ) => void;
   onOpenPricing?: () => void;
 }
+
+const CATEGORY_QUICK = ['All', 'Next.js', 'Cloud', 'AI', 'TypeScript', 'MySQL', 'Freelance'];
 
 export default function JobSeekerDashboard({
   jobs,
@@ -41,47 +44,60 @@ export default function JobSeekerDashboard({
   const [searchQuery, setSearchQuery] = useState(initialSearchQuery);
   const [locationQuery, setLocationQuery] = useState('');
   const [remoteOnly, setRemoteOnly] = useState(false);
-  const [filterSegment, setFilterSegment] = useState<'all' | 'high_match' | 'freelance' | 'remote' | 'saved'>('all');
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [filterSegment, setFilterSegment] = useState<
+    'all' | 'high_match' | 'freelance' | 'remote' | 'saved'
+  >('all');
   const [selectedExpLevel, setSelectedExpLevel] = useState<string>('ALL');
 
-  const isPro = profile?.subscriptionTier === 'PRO' || profile?.subscriptionTier === 'FREELANCE_PRO';
+  const isPro =
+    profile?.subscriptionTier === 'PRO' || profile?.subscriptionTier === 'FREELANCE_PRO';
   const isFreelancePro = profile?.subscriptionTier === 'FREELANCE_PRO';
 
-  // Count gigs
-  const freelanceCount = jobs.filter((j) => j.isFreelanceGig || j.employmentType === 'CONTRACT' || j.employmentType === 'FREELANCE').length;
+  const freelanceCount = jobs.filter(
+    (j) =>
+      j.isFreelanceGig ||
+      j.employmentType === 'CONTRACT' ||
+      j.employmentType === 'FREELANCE'
+  ).length;
+  const highMatchCount = jobs.filter(
+    (j) => (j.matchScore ?? j.matchBreakdown?.overallScore ?? 0) >= 80
+  ).length;
+  const savedCount = jobs.filter((j) => j.isSaved).length;
 
-  // Filter jobs based on active search criteria and segment
   const filteredJobs = jobs.filter((job) => {
-    // Text search
     if (searchQuery) {
       const q = searchQuery.toLowerCase();
       const matchTitle = job.title.toLowerCase().includes(q);
       const matchDept = job.department.toLowerCase().includes(q);
       const matchComp = job.company?.name.toLowerCase().includes(q);
       const matchSkills = job.skills.some((s) => s.toLowerCase().includes(q));
-      if (!matchTitle && !matchDept && !matchComp && !matchSkills) return false;
+      const matchType = job.employmentType.toLowerCase().includes(q);
+      if (!matchTitle && !matchDept && !matchComp && !matchSkills && !matchType) return false;
     }
 
-    // Location
     if (locationQuery) {
       const lq = locationQuery.toLowerCase();
       if (!job.location.toLowerCase().includes(lq)) return false;
     }
 
-    // Remote
     if (remoteOnly && !job.isRemote) return false;
 
-    // Experience
     if (selectedExpLevel !== 'ALL' && job.experienceLevel !== selectedExpLevel) {
       return false;
     }
 
-    // Segment filters
     if (filterSegment === 'high_match') {
       const score = job.matchScore ?? job.matchBreakdown?.overallScore ?? 0;
       if (score < 80) return false;
     } else if (filterSegment === 'freelance') {
-      if (!job.isFreelanceGig && job.employmentType !== 'CONTRACT' && job.employmentType !== 'FREELANCE') return false;
+      if (
+        !job.isFreelanceGig &&
+        job.employmentType !== 'CONTRACT' &&
+        job.employmentType !== 'FREELANCE'
+      ) {
+        return false;
+      }
     } else if (filterSegment === 'remote') {
       if (!job.isRemote) return false;
     } else if (filterSegment === 'saved') {
@@ -91,329 +107,279 @@ export default function JobSeekerDashboard({
     return true;
   });
 
+  const resetFilters = () => {
+    setSearchQuery('');
+    setLocationQuery('');
+    setRemoteOnly(false);
+    setFilterSegment('all');
+    setSelectedExpLevel('ALL');
+  };
+
   return (
-    <div className="space-y-8 pb-16">
-      {/* Hero Section */}
-      <section className="relative overflow-hidden bg-neutral-900 text-white rounded-3xl p-8 sm:p-12 border border-neutral-800 shadow-sm">
-        <div className="relative z-10 max-w-2xl space-y-4">
-          <div className="inline-flex items-center gap-2 text-xs font-mono text-neutral-400">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span>Intelligent Global Matching Engine Active</span>
-            <span aria-hidden="true">·</span>
-            <span className="tabular-nums">Full-Time & Freelance Gigs</span>
-          </div>
-
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-white leading-tight">
-            Connect With Global Roles & Gigs Matched To Your Skills.
-          </h1>
-
-          <p className="text-sm sm:text-base text-neutral-300 leading-relaxed max-w-xl">
-            A full-stack employment platform built for cross-border software engineers, independent contractors, and remote teams.
-            Evaluate contextual skills, timezone overlap, and hourly rates in real time.
-          </p>
-
-          <div className="pt-2 flex flex-wrap items-center gap-3">
-            <button
-              onClick={() => {
-                const el = document.getElementById('search-anchor');
-                el?.scrollIntoView({ behavior: 'smooth' });
-              }}
-              className="px-5 py-2.5 text-xs font-semibold text-neutral-900 bg-white hover:bg-neutral-100 rounded-xl transition-colors shadow-xs"
-            >
-              Explore Open Roles & Gigs
-            </button>
-            {onOpenAiAssistant && (
+    <div className="space-y-6 pb-20">
+      {/* Fiverr-style Category Quick Strip */}
+      <div className="-mt-6 border-b border-[#e4e5e7] overflow-x-auto">
+        <div className="flex items-center gap-6 py-3 min-w-max">
+          {CATEGORY_QUICK.map((cat) => {
+            const active =
+              (cat === 'All' && !searchQuery) ||
+              (cat !== 'All' && searchQuery.toLowerCase() === cat.toLowerCase());
+            return (
               <button
-                onClick={() => onOpenAiAssistant(undefined, 'cv_optimizer')}
-                className="px-5 py-2.5 text-xs font-semibold text-white bg-gradient-to-r from-indigo-600 to-emerald-600 hover:opacity-90 rounded-xl transition-all shadow-xs flex items-center gap-2"
+                key={cat}
+                type="button"
+                onClick={() => setSearchQuery(cat === 'All' ? '' : cat)}
+                className={`text-sm font-medium whitespace-nowrap shrink-0 border-b-2 pb-1 -mb-[13px] transition-colors ${
+                  active
+                    ? 'text-[#222325] font-semibold border-brand-primary'
+                    : 'text-[#62646a] hover:text-[#222325] border-transparent'
+                }`}
               >
-                <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-                <span>AI CV & Career Assistant</span>
+                {cat === 'All' ? 'All Categories' : cat}
               </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Results Header */}
+      <section className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pt-2">
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-[#62646a]">
+            <span className="font-semibold text-[#222325]">
+              {profile ? profile.fullName : 'Marketplace'}
+            </span>
+            {profile && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="font-mono">{profile.timezone}</span>
+              </>
             )}
-            <button
-              onClick={onOpenProfile}
-              className="px-4 py-2.5 text-xs font-semibold text-neutral-300 hover:text-white bg-neutral-800 hover:bg-neutral-700 rounded-xl border border-neutral-700 transition-colors"
-            >
-              Update Profile & Rate
-            </button>
-          </div>
-        </div>
-
-        {/* Hero Background Visual with Scrim Overlay */}
-        <div className="absolute right-0 top-0 bottom-0 w-full sm:w-1/2 opacity-25 sm:opacity-40 pointer-events-none mix-blend-luminosity overflow-hidden">
-          <img
-            src="/images/hero_global_workforce_1790927043519.jpg"
-            alt="Global distributed workforce collaboration"
-            className="w-full h-full object-cover"
-            referrerPolicy="no-referrer"
-          />
-        </div>
-      </section>
-
-      {/* PRO PLAN & FREELANCER TOOLKIT STATUS BAR */}
-      <div className="bg-gradient-to-r from-neutral-900 via-neutral-850 to-neutral-900 text-white rounded-2xl p-4 sm:p-5 border border-neutral-800 shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-center gap-3.5">
-          <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center text-amber-400 shrink-0">
-            {isPro ? <Crown className="w-5 h-5 text-amber-400" /> : <Zap className="w-5 h-5 text-neutral-300" />}
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="font-bold text-sm text-white">
-                {isFreelancePro
-                  ? 'Freelancer & Contractor Pro Active'
-                  : isPro
-                  ? 'Global Pro Candidate Active'
-                  : 'Starter Candidate Account'}
-              </span>
-              <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full ${
-                isPro ? 'bg-amber-400 text-neutral-950' : 'bg-neutral-800 text-neutral-400'
-              }`}>
-                {isPro ? 'UNLIMITED AI & PRIORITY' : 'FREE TIER'}
-              </span>
-            </div>
-            <p className="text-xs text-neutral-400 mt-0.5">
-              {profile?.isFreelancer && (
-                <span className="text-indigo-300 font-medium mr-2">
-                  Freelance Rate: ${profile.hourlyRate || 85}/hr ({profile.contractAvailability || 'Available immediately'}) · 0% platform fee
+            {isPro && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="inline-flex items-center gap-1 font-semibold text-brand-primary">
+                  <Crown className="w-3.5 h-3.5" />
+                  {isFreelancePro ? 'Freelance Pro' : 'Global Pro'}
                 </span>
-              )}
-              {isPro
-                ? 'Unlimited AI CV optimizations, cover letters, and priority placement enabled'
-                : `${profile?.aiCreditsRemaining ?? 5} free AI credits remaining. Upgrade for unlimited AI & top placement.`}
-            </p>
+              </>
+            )}
           </div>
+          <h1 className="text-3xl font-bold tracking-[-0.025em] text-[#222325]">
+            {searchQuery ? `Results for "${searchQuery}"` : 'Explore roles & contracts'}
+          </h1>
+          <p className="text-sm text-[#62646a]">
+            {profile
+              ? `Ranked by your ${profile.skills.length} skills, experience level, and timezone overlap.`
+              : 'Browse full-time remote roles and freelance engineering contracts from verified teams.'}
+          </p>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           {onOpenAiAssistant && (
             <button
               type="button"
               onClick={() => onOpenAiAssistant(undefined, 'cv_optimizer')}
-              className="px-4 py-2 text-xs font-semibold text-neutral-950 bg-white hover:bg-neutral-100 rounded-xl transition-all shadow-xs flex items-center gap-1.5"
+              className="px-4 py-2 text-xs sm:text-sm font-bold text-white bg-brand-primary hover:bg-brand-primary-hover rounded-md transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
             >
-              <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
-              <span>Open AI Assistant</span>
+              <Sparkles className="w-4 h-4" />
+              <span>AI CV Optimizer</span>
             </button>
           )}
-
+          <button
+            type="button"
+            onClick={onOpenProfile}
+            className="px-4 py-2 text-xs sm:text-sm font-semibold text-[#222325] bg-white hover:bg-[#f5f5f5] border border-[#c5c6c9] rounded-md transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5" />
+            <span>Preferences</span>
+          </button>
           {!isPro && onOpenPricing && (
             <button
               type="button"
               onClick={onOpenPricing}
-              className="px-4 py-2 text-xs font-bold text-white bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 rounded-xl transition-all shadow-xs flex items-center gap-1.5"
+              className="px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#003912] bg-[#edfbf3] hover:bg-[#dbf7e7] border border-[#b8f0d0] rounded-md transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
             >
-              <Crown className="w-3.5 h-3.5 text-neutral-950" />
-              <span>Upgrade to Pro ($19/mo)</span>
+              <Crown className="w-3.5 h-3.5 text-brand-primary" />
+              <span>Pro</span>
             </button>
           )}
         </div>
-      </div>
+      </section>
 
-      {/* Search & Filter Bar */}
-      <div id="search-anchor" className="bg-white border border-neutral-200 rounded-2xl p-4 shadow-xs space-y-3">
+      {/* Clean Fiverr Search & Filter Row */}
+      <div className="space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
-          {/* Keywords search */}
           <div className="md:col-span-6 relative">
-            <Search className="w-4 h-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-[#74767e] absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by role, tech stack (e.g. Next.js, MySQL, Cloud), or company..."
-              className="w-full text-xs pl-10 pr-4 py-2.5 bg-neutral-50 hover:bg-neutral-100/60 focus:bg-white border border-neutral-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-neutral-900 transition-all"
+              placeholder="Search role, skill, or company..."
+              className="w-full text-sm pl-10 pr-4 py-2.5 bg-white border border-[#c5c6c9] rounded-md focus:outline-hidden focus:border-[#222325] transition-colors"
             />
           </div>
 
-          {/* Location / Region search */}
           <div className="md:col-span-4 relative">
-            <MapPin className="w-4 h-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <MapPin className="w-4 h-4 text-[#74767e] absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={locationQuery}
               onChange={(e) => setLocationQuery(e.target.value)}
-              placeholder="Location or timezone (e.g. London, Remote)..."
-              className="w-full text-xs pl-10 pr-4 py-2.5 bg-neutral-50 hover:bg-neutral-100/60 focus:bg-white border border-neutral-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-neutral-900 transition-all"
+              placeholder="City, country, or timezone..."
+              className="w-full text-sm pl-10 pr-4 py-2.5 bg-white border border-[#c5c6c9] rounded-md focus:outline-hidden focus:border-[#222325] transition-colors"
             />
           </div>
 
-          {/* Experience level selector */}
           <div className="md:col-span-2">
             <select
               value={selectedExpLevel}
               onChange={(e) => setSelectedExpLevel(e.target.value)}
-              className="w-full text-xs px-3 py-2.5 bg-neutral-50 border border-neutral-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-neutral-900"
+              className="w-full text-sm px-3 py-2.5 bg-white border border-[#c5c6c9] rounded-md focus:outline-hidden focus:border-[#222325]"
             >
-              <option value="ALL">All Levels</option>
-              <option value="ENTRY">Entry Level</option>
-              <option value="MID">Mid Level</option>
-              <option value="SENIOR">Senior Level</option>
-              <option value="LEAD">Lead / Architect</option>
+              <option value="ALL">All levels</option>
+              <option value="ENTRY">Entry</option>
+              <option value="MID">Mid</option>
+              <option value="SENIOR">Senior</option>
+              <option value="LEAD">Lead / Staff</option>
             </select>
           </div>
         </div>
 
-        {/* Secondary Filter Row: Segmented Tab Controls + Remote toggle */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-neutral-100">
-          {/* Segmented controls (Buttons allowed per Constitution) */}
-          <div className="flex flex-wrap items-center gap-1 p-1 bg-neutral-100 rounded-xl">
-            <button
-              onClick={() => setFilterSegment('all')}
-              className={`px-3 py-1.5 text-xs rounded-lg transition-all whitespace-nowrap ${
-                filterSegment === 'all'
-                  ? 'bg-white text-brand-primary shadow-xs font-bold'
-                  : 'text-neutral-600 hover:text-neutral-900 font-medium'
-              }`}
-            >
-              All Roles ({jobs.length})
-            </button>
-            <button
-              onClick={() => setFilterSegment('freelance')}
-              className={`px-3 py-1.5 text-xs rounded-lg transition-all whitespace-nowrap flex items-center gap-1.5 ${
-                filterSegment === 'freelance'
-                  ? 'bg-white text-indigo-700 shadow-xs font-bold'
-                  : 'text-neutral-600 hover:text-neutral-900 font-medium'
-              }`}
-            >
-              <Briefcase className="w-3.5 h-3.5 text-indigo-600" />
-              <span>Freelance & Contracts ({freelanceCount})</span>
-            </button>
-            <button
-              onClick={() => setFilterSegment('high_match')}
-              className={`px-3 py-1.5 text-xs rounded-lg transition-all whitespace-nowrap flex items-center gap-1 ${
-                filterSegment === 'high_match'
-                  ? 'bg-white text-emerald-700 shadow-xs font-bold'
-                  : 'text-neutral-600 hover:text-neutral-900 font-medium'
-              }`}
-            >
-              <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
-              <span>Smart Matches (≥ 80%)</span>
-            </button>
-            <button
-              onClick={() => setFilterSegment('remote')}
-              className={`px-3 py-1.5 text-xs rounded-lg transition-all whitespace-nowrap ${
-                filterSegment === 'remote'
-                  ? 'bg-white text-brand-primary shadow-xs font-bold'
-                  : 'text-neutral-600 hover:text-neutral-900 font-medium'
-              }`}
-            >
-              Worldwide Remote
-            </button>
-            <button
-              onClick={() => setFilterSegment('saved')}
-              className={`px-3 py-1.5 text-xs rounded-lg transition-all whitespace-nowrap ${
-                filterSegment === 'saved'
-                  ? 'bg-white text-brand-primary shadow-xs font-bold'
-                  : 'text-neutral-600 hover:text-neutral-900 font-medium'
-              }`}
-            >
-              Saved ({jobs.filter((j) => j.isSaved).length})
-            </button>
-          </div>
-
-          {/* Quick Remote Toggle */}
-          <label className="flex items-center gap-2 text-xs text-neutral-600 cursor-pointer select-none">
-            <input
-              type="checkbox"
-              checked={remoteOnly}
-              onChange={(e) => setRemoteOnly(e.target.checked)}
-              className="w-4 h-4 rounded text-neutral-900 focus:ring-neutral-900 border-neutral-300"
-            />
-            <span>Worldwide remote only</span>
-          </label>
-        </div>
-      </div>
-
-      {/* Active Candidate Match Profile Summary Banner */}
-      {profile && (
-        <div className="bg-white border border-neutral-200/90 rounded-2xl p-4.5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-neutral-100 overflow-hidden shrink-0 border border-neutral-200">
-              <img
-                src={profile.avatarUrl || '/images/avatar_candidate_engineer_1790927054479.jpg'}
-                alt={profile.fullName}
-                className="w-full h-full object-cover"
-                referrerPolicy="no-referrer"
-              />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-neutral-900">{profile.fullName}</span>
-                {profile.isFreelancer && (
-                  <span className="px-1.5 py-0.2 rounded bg-indigo-50 text-indigo-700 text-[10px] font-mono font-bold">
-                    VERIFIED FREELANCER
-                  </span>
-                )}
-                <span className="text-xs text-neutral-500">·</span>
-                <span className="text-xs text-neutral-600 font-mono">{profile.timezone}</span>
-              </div>
-              <p className="text-xs text-neutral-500 mt-0.5">
-                Skills: {profile.skills.slice(0, 5).join(', ')} (+{Math.max(0, profile.skills.length - 5)} more)
-                {profile.hourlyRate && <span className="ml-2 font-mono text-neutral-700 font-bold">· ${profile.hourlyRate}/hr</span>}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 text-xs">
-            <span className="text-neutral-500 font-mono tabular-nums">
-              Showing {filteredJobs.length} tailored opportunities
-            </span>
-            <button
-              onClick={onOpenProfile}
-              className="px-3 py-1.5 text-xs font-medium text-neutral-800 bg-neutral-100 hover:bg-neutral-200 rounded-lg transition-colors"
-            >
-              Adjust Preferences
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Jobs Feed Grid */}
-      <div className="space-y-4">
-        <div className="flex items-center justify-between text-xs text-neutral-500 px-1">
-          <span className="font-mono tabular-nums">
-            {filteredJobs.length} {filteredJobs.length === 1 ? 'position available' : 'positions available'}
-          </span>
-          <span>Sorted by Smart Match Compatibility & Recency</span>
-        </div>
-
-        {filteredJobs.length === 0 ? (
-          <div className="bg-white border border-neutral-200 rounded-2xl p-12 text-center space-y-3">
-            <div className="w-10 h-10 rounded-full bg-neutral-100 text-neutral-400 mx-auto flex items-center justify-center">
-              <Search className="w-5 h-5" />
-            </div>
-            <h3 className="text-sm font-semibold text-neutral-900">No jobs match your current filters</h3>
-            <p className="text-xs text-neutral-500 max-w-sm mx-auto">
-              Try broadening your search keywords or switching back to &apos;All Roles&apos; to view all worldwide openings.
-            </p>
-            <button
-              onClick={() => {
-                setSearchQuery('');
-                setLocationQuery('');
-                setRemoteOnly(false);
-                setFilterSegment('all');
-                setSelectedExpLevel('ALL');
-              }}
-              className="mt-2 px-4 py-2 text-xs font-medium text-white bg-neutral-900 hover:bg-neutral-800 rounded-lg transition-colors inline-block"
-            >
-              Reset Filters
-            </button>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 gap-4">
-            {filteredJobs.map((job) => (
-              <JobCard
-                key={job.id}
-                job={job}
-                onSelect={onSelectJob}
-                onApply={onApplyJob}
-                onToggleSave={onToggleSaveJob}
-                onOpenAiAssistant={(j, tab) => onOpenAiAssistant?.(j, tab)}
-              />
+        <div className="flex flex-wrap items-center justify-between gap-3 py-3 border-y border-[#e4e5e7]">
+          <div className="flex flex-wrap items-center gap-2">
+            {(
+              [
+                { id: 'all', label: `All (${jobs.length})` },
+                { id: 'high_match', label: `Top Matches (${highMatchCount})` },
+                { id: 'freelance', label: `Contracts (${freelanceCount})` },
+                { id: 'remote', label: 'Remote' },
+                { id: 'saved', label: `Saved (${savedCount})` },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setFilterSegment(tab.id)}
+                className={`px-3.5 py-1.5 text-xs font-semibold rounded-md border transition-colors whitespace-nowrap font-mono tabular-nums ${
+                  filterSegment === tab.id
+                    ? 'bg-[#222325] text-white border-[#222325]'
+                    : 'bg-white text-[#404145] border-[#dadbdd] hover:border-[#222325]'
+                }`}
+              >
+                {tab.label}
+              </button>
             ))}
           </div>
+
+          <div className="flex items-center gap-4">
+            <label className="flex items-center gap-2 text-xs font-semibold text-[#404145] cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={remoteOnly}
+                onChange={(e) => setRemoteOnly(e.target.checked)}
+                className="w-4 h-4 rounded border-[#c5c6c9] accent-[#1dbf73]"
+              />
+              <span>Remote only</span>
+            </label>
+
+            <div className="flex items-center border border-[#dadbdd] rounded-md overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setViewMode('grid')}
+                aria-label="Grid view"
+                className={`p-1.5 transition-colors ${
+                  viewMode === 'grid'
+                    ? 'bg-[#222325] text-white'
+                    : 'bg-white text-[#62646a] hover:text-[#222325]'
+                }`}
+              >
+                <LayoutGrid className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('list')}
+                aria-label="List view"
+                className={`p-1.5 transition-colors ${
+                  viewMode === 'list'
+                    ? 'bg-[#222325] text-white'
+                    : 'bg-white text-[#62646a] hover:text-[#222325]'
+                }`}
+              >
+                <List className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Results Count */}
+      <div className="flex items-center justify-between text-xs text-[#62646a]">
+        <span className="font-mono tabular-nums font-semibold">
+          {filteredJobs.length} {filteredJobs.length === 1 ? 'listing available' : 'listings available'}
+        </span>
+        {(searchQuery || locationQuery || remoteOnly || filterSegment !== 'all' || selectedExpLevel !== 'ALL') ? (
+          <button
+            onClick={resetFilters}
+            className="text-brand-primary font-semibold hover:underline"
+          >
+            Clear all filters
+          </button>
+        ) : (
+          <span>Sort by: Match score & recency</span>
         )}
       </div>
+
+      {/* Listings */}
+      {filteredJobs.length === 0 ? (
+        <div className="bg-white border border-[#e4e5e7] rounded-xl p-14 text-center space-y-3">
+          <div className="w-10 h-10 rounded-full bg-[#f5f5f5] text-[#74767e] mx-auto flex items-center justify-center">
+            <Search className="w-5 h-5" />
+          </div>
+          <h3 className="text-base font-bold text-[#222325]">
+            No listings match your filters
+          </h3>
+          <p className="text-sm text-[#62646a] max-w-sm mx-auto">
+            Try clearing your search term or widening your filter choices to explore all roles.
+          </p>
+          <button
+            onClick={resetFilters}
+            className="mt-2 px-5 py-2 text-xs font-bold text-white bg-brand-primary hover:bg-brand-primary-hover rounded-md transition-colors"
+          >
+            Reset Filters
+          </button>
+        </div>
+      ) : viewMode === 'grid' ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-6 gap-y-10">
+          {filteredJobs.map((job, idx) => (
+            <JobCard
+              key={job.id}
+              job={job}
+              index={idx}
+              layout="grid"
+              onSelect={onSelectJob}
+              onApply={onApplyJob}
+              onToggleSave={onToggleSaveJob}
+              onOpenAiAssistant={(j, tab) => onOpenAiAssistant?.(j, tab)}
+            />
+          ))}
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-4">
+          {filteredJobs.map((job, idx) => (
+            <JobCard
+              key={job.id}
+              job={job}
+              index={idx}
+              layout="list"
+              onSelect={onSelectJob}
+              onApply={onApplyJob}
+              onToggleSave={onToggleSaveJob}
+              onOpenAiAssistant={(j, tab) => onOpenAiAssistant?.(j, tab)}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 }

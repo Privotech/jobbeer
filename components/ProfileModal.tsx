@@ -373,7 +373,7 @@ export default function ProfileModal({ profile, isOpen, onClose, onSave }: Profi
             <button
               type="submit"
               disabled={isSaving}
-              className="px-5 py-2 text-xs font-medium text-white bg-neutral-900 hover:bg-neutral-800 rounded-lg shadow-xs flex items-center gap-1.5 disabled:opacity-50"
+              className="px-5 py-2.5 text-xs font-semibold text-white bg-brand-primary hover:bg-brand-primary-hover rounded-xl shadow-brand flex items-center gap-1.5 disabled:opacity-50 transition-colors"
             >
               <Check className="w-3.5 h-3.5" />
               <span>{isSaving ? 'Saving Changes...' : 'Save Profile'}</span>

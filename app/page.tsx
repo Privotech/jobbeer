@@ -12,6 +12,7 @@ import ProfileModal from '@/components/ProfileModal';
 import AuthModal from '@/components/AuthModal';
 import PricingModal from '@/components/PricingModal';
 import AICVAssistantModal from '@/components/AICVAssistantModal';
+import Footer from '@/components/Footer';
 import { User, Profile, Company, Job, Application, AuditLog, ApplicationStatus, ModerationStatus, UserStatus, Role } from '@/lib/types';
 import { CheckCircle2, AlertCircle } from 'lucide-react';
 
@@ -406,19 +407,19 @@ export default function HomePage() {
   };
 
   return (
-    <div className="min-h-screen bg-neutral-50 text-neutral-900 flex flex-col font-sans selection:bg-neutral-900 selection:text-white">
+    <div className="min-h-screen bg-white text-[#222325] flex flex-col font-sans selection:bg-[#003912] selection:text-white">
       {/* Toast Notification Banner */}
       {notification && (
         <div className="fixed bottom-5 right-5 z-50 animate-in fade-in slide-in-from-bottom-3 duration-200">
           <div
-            className={`p-3.5 px-4 rounded-xl shadow-lg border text-xs font-medium flex items-center gap-2.5 ${
+            className={`p-3.5 px-4 rounded-lg shadow-lg border text-xs font-medium flex items-center gap-2.5 ${
               notification.type === 'success'
-                ? 'bg-neutral-900 text-white border-neutral-800'
+                ? 'bg-[#222325] text-white border-[#222325]'
                 : 'bg-red-50 text-red-900 border-red-200'
             }`}
           >
             {notification.type === 'success' ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+              <CheckCircle2 className="w-4 h-4 text-[#1dbf73]" />
             ) : (
               <AlertCircle className="w-4 h-4 text-red-500" />
             )}
@@ -443,7 +444,7 @@ export default function HomePage() {
       />
 
       {/* Main Content Area */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+      <main className="flex-1 max-w-[1400px] w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6">
         {/* VIEW 0: Public Landing Page */}
         {activeView === 'landing' && (
           <LandingPage
@@ -464,6 +465,7 @@ export default function HomePage() {
         {/* VIEW 1: Find Jobs / Smart Matches (Job Seeker Workspace) */}
         {(activeView === 'jobs' || activeView === 'matches') && (
           <JobSeekerDashboard
+            key={`${activeView}-${landingSearchQuery}`}
             jobs={
               activeView === 'matches'
                 ? jobs.filter((j) => (j.matchScore ?? j.matchBreakdown?.overallScore ?? 0) >= 80)
@@ -577,39 +579,24 @@ export default function HomePage() {
         }}
       />
 
-      {/* Platform Production Footer */}
-      <footer className="border-t border-neutral-200/80 bg-white py-8 mt-auto">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-neutral-500">
-          <div className="flex items-center gap-2">
-            <span className="font-bold text-neutral-900">GlobalHire</span>
-            <span aria-hidden="true">·</span>
-            <span>Intelligent Global Tech Employment & Freelance Platform</span>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-6">
-            <button
-              onClick={() => setActiveView('jobs')}
-              className="text-neutral-600 hover:text-neutral-900 transition-colors font-medium"
-            >
-              Explore Jobs
-            </button>
-            <button
-              onClick={() => setIsPricingModalOpen(true)}
-              className="text-neutral-600 hover:text-neutral-900 transition-colors font-medium"
-            >
-              Pro Pricing
-            </button>
-            <button
-              onClick={() => setActiveView('employer')}
-              className="text-neutral-600 hover:text-neutral-900 transition-colors font-medium"
-            >
-              Employers & ATS
-            </button>
-            <span aria-hidden="true" className="text-neutral-300">·</span>
-            <span>© 2026 GlobalHire Technologies Inc. All rights reserved.</span>
-          </div>
-        </div>
-      </footer>
+      <Footer
+        onNavigate={(view) => {
+          if (view === 'jobs') setLandingSearchQuery('');
+          setActiveView(view);
+        }}
+        onSearchJobs={(query) => {
+          setLandingSearchQuery(query);
+          setActiveView('jobs');
+        }}
+        onOpenAuth={(mode, role) =>
+          setAuthModalConfig({ isOpen: true, mode, role: role || 'SEEKER' })
+        }
+        onOpenProfile={() => setIsProfileModalOpen(true)}
+        onOpenPricing={() => setIsPricingModalOpen(true)}
+        onOpenAiAssistant={(tab) =>
+          setAiAssistantConfig({ isOpen: true, job: selectedJob || jobs[0], initialTab: tab })
+        }
+      />
     </div>
   );
 }

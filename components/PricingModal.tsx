@@ -35,6 +35,7 @@ export default function PricingModal({
   const [isLoading, setIsLoading] = useState(false);
   const [paymentStep, setPaymentStep] = useState<'select' | 'checkout' | 'success'>('select');
   const [receipt, setReceipt] = useState<any>(null);
+  const [paymentError, setPaymentError] = useState<string | null>(null);
 
   // Form fields
   const [cardNumber, setCardNumber] = useState('4242 •••• •••• 4242');
@@ -46,11 +47,13 @@ export default function PricingModal({
 
   const handleUpgrade = async (tier: SubscriptionTier) => {
     setSelectedTier(tier);
+    setPaymentError(null);
     setPaymentStep('checkout');
   };
 
   const handleProcessPayment = async () => {
     setIsLoading(true);
+    setPaymentError(null);
     try {
       const res = await fetch('/api/subscription', {
         method: 'POST',
@@ -68,10 +71,10 @@ export default function PricingModal({
         setPaymentStep('success');
         onSubscriptionUpdated(data.profile);
       } else {
-        alert(data.error || 'Payment failed. Please try again.');
+        setPaymentError(data.error || 'Payment failed. Please try again.');
       }
     } catch {
-      alert('Network error while processing subscription upgrade.');
+      setPaymentError('Network error while processing subscription upgrade.');
     } finally {
       setIsLoading(false);
     }
@@ -336,6 +339,12 @@ export default function PricingModal({
                   Change plan
                 </button>
               </div>
+
+              {paymentError && (
+                <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800">
+                  {paymentError}
+                </div>
+              )}
 
               <div className="space-y-4">
                 <div>

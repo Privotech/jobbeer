@@ -231,58 +231,51 @@ export default function AuthModal({
         <form onSubmit={handleSubmit} className="px-6 pb-6 space-y-4 text-xs">
           {mode === 'signup' && (
             <>
-              {/* Role Selection Cards */}
               <div>
-                <label className="block font-semibold text-neutral-800 mb-2">
-                  Choose Your Account Role (Slide 4 Architecture):
+                <label className="block font-medium text-neutral-700 mb-2">
+                  Choose your role
                 </label>
                 <div className="grid grid-cols-3 gap-2">
                   <button
                     type="button"
                     onClick={() => setSelectedRole('SEEKER')}
-                    className={`p-3 rounded-xl border text-center transition-all flex flex-col items-center gap-1.5 ${
+                    className={`p-3 rounded-xl border text-center transition-all flex flex-col items-center gap-1 ${
                       selectedRole === 'SEEKER'
-                        ? 'border-neutral-900 bg-neutral-900 text-white shadow-xs'
+                        ? 'border-brand-primary bg-brand-light text-brand-primary'
                         : 'border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50'
                     }`}
                   >
                     <UserCheck className="w-4 h-4" />
-                    <span className="font-bold text-xs">Job Seeker</span>
-                    <span className={`text-[10px] ${selectedRole === 'SEEKER' ? 'text-neutral-300' : 'text-neutral-500'}`}>
-                      Find & Apply
-                    </span>
+                    <span className="font-semibold text-xs">Candidate</span>
+                    <span className="text-[10px] opacity-75">Find & apply</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setSelectedRole('EMPLOYER')}
-                    className={`p-3 rounded-xl border text-center transition-all flex flex-col items-center gap-1.5 ${
+                    className={`p-3 rounded-xl border text-center transition-all flex flex-col items-center gap-1 ${
                       selectedRole === 'EMPLOYER'
-                        ? 'border-neutral-900 bg-neutral-900 text-white shadow-xs'
+                        ? 'border-brand-primary bg-brand-light text-brand-primary'
                         : 'border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50'
                     }`}
                   >
                     <Briefcase className="w-4 h-4" />
-                    <span className="font-bold text-xs">Employer</span>
-                    <span className={`text-[10px] ${selectedRole === 'EMPLOYER' ? 'text-neutral-300' : 'text-neutral-500'}`}>
-                      Post & Hire
-                    </span>
+                    <span className="font-semibold text-xs">Employer</span>
+                    <span className="text-[10px] opacity-75">Post & hire</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setSelectedRole('ADMIN')}
-                    className={`p-3 rounded-xl border text-center transition-all flex flex-col items-center gap-1.5 ${
+                    className={`p-3 rounded-xl border text-center transition-all flex flex-col items-center gap-1 ${
                       selectedRole === 'ADMIN'
-                        ? 'border-neutral-900 bg-neutral-900 text-white shadow-xs'
+                        ? 'border-brand-primary bg-brand-light text-brand-primary'
                         : 'border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50'
                     }`}
                   >
                     <ShieldCheck className="w-4 h-4" />
-                    <span className="font-bold text-xs">Admin</span>
-                    <span className={`text-[10px] ${selectedRole === 'ADMIN' ? 'text-neutral-300' : 'text-neutral-500'}`}>
-                      Moderate & Audit
-                    </span>
+                    <span className="font-semibold text-xs">Admin</span>
+                    <span className="text-[10px] opacity-75">Moderate</span>
                   </button>
                 </div>
               </div>
@@ -360,7 +353,7 @@ export default function AuthModal({
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full py-2.5 px-4 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-bold rounded-xl shadow-xs transition-colors flex items-center justify-center gap-2 disabled:opacity-50 mt-2"
+            className="w-full py-2.5 px-4 bg-brand-primary hover:bg-brand-primary-hover text-white text-xs font-semibold rounded-xl shadow-brand transition-colors flex items-center justify-center gap-2 disabled:opacity-50 mt-2"
           >
             <span>
               {isLoading

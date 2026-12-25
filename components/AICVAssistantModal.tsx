@@ -53,6 +53,7 @@ export default function AICVAssistantModal({
   const [matchPrepResult, setMatchPrepResult] = useState<any>(null);
   const [freelancePitchResult, setFreelancePitchResult] = useState<any>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   if (!isOpen) return null;
 
@@ -114,10 +115,11 @@ export default function AICVAssistantModal({
       const data = await res.json();
       if (res.ok && data.profile) {
         onProfileUpdated(data.profile);
-        alert('Executive bio successfully updated in your profile!');
+        setSuccessMessage('Bio updated in your profile.');
+        setTimeout(() => setSuccessMessage(null), 3000);
       }
     } catch {
-      alert('Failed to update profile.');
+      setErrorMessage('Failed to update profile.');
     }
   };
 
@@ -249,6 +251,13 @@ export default function AICVAssistantModal({
         {/* Modal Body */}
         <div className="p-6 overflow-y-auto space-y-6 flex-1 text-xs text-neutral-700">
           
+          {successMessage && (
+            <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-900 flex items-center gap-2">
+              <Check className="w-4 h-4 text-emerald-600 shrink-0" />
+              <span>{successMessage}</span>
+            </div>
+          )}
+
           {errorMessage && (
             <div className="p-3.5 bg-red-50 border border-red-200 rounded-xl text-xs text-red-900 flex items-center gap-2">
               <AlertCircle className="w-4 h-4 text-red-500 shrink-0" />
@@ -279,7 +288,7 @@ export default function AICVAssistantModal({
                   type="button"
                   onClick={() => handleRunAi('OPTIMIZE_CV')}
                   disabled={isLoading}
-                  className="px-5 py-2.5 text-xs font-bold text-white bg-neutral-900 hover:bg-neutral-800 rounded-xl transition-all shadow-xs flex items-center gap-2 shrink-0"
+                  className="px-5 py-2.5 text-xs font-semibold text-white bg-brand-primary hover:bg-brand-primary-hover rounded-xl transition-all shadow-brand flex items-center gap-2 shrink-0"
                 >
                   {isLoading ? (
                     <RefreshCw className="w-3.5 h-3.5 animate-spin" />

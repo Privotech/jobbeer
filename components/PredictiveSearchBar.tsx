@@ -5,8 +5,6 @@ import { Job } from '@/lib/types';
 import {
   Search,
   X,
-  ArrowRight,
-  Sparkles,
   Layers,
   Cloud,
   Brain,
@@ -14,13 +12,11 @@ import {
   Layout,
   Briefcase,
   MapPin,
-  TrendingUp,
 } from 'lucide-react';
 
 interface JobCategory {
   id: string;
   name: string;
-  badge: string;
   icon: React.ComponentType<{ className?: string }>;
   keywords: string[];
   description: string;
@@ -30,68 +26,55 @@ const POPULAR_CATEGORIES: JobCategory[] = [
   {
     id: 'fullstack',
     name: 'Full-Stack & Web Engineering',
-    badge: 'Popular',
     icon: Layers,
     keywords: ['Next.js', 'TypeScript', 'React', 'Node.js', 'Full-Stack', 'Full Stack', 'Web'],
-    description: 'Modern App Router, server-side APIs, and responsive design systems',
+    description: 'App Router, APIs, and responsive design systems',
   },
   {
     id: 'cloud-devops',
     name: 'Cloud, Infrastructure & DevOps',
-    badge: 'High Demand',
     icon: Cloud,
     keywords: ['DevOps', 'Cloud', 'Kubernetes', 'Docker', 'AWS', 'SRE', 'Infrastructure'],
-    description: 'Container orchestration, CI/CD automation, and multi-region scalability',
+    description: 'Containers, CI/CD automation, and reliability',
   },
   {
     id: 'ai-ml',
-    name: 'AI & Machine Learning Engineering',
-    badge: 'Emerging',
+    name: 'AI & Machine Learning',
     icon: Brain,
     keywords: ['AI', 'Machine Learning', 'Python', 'LLM', 'PyTorch', 'FastAPI', 'Neural'],
-    description: 'Generative interfaces, algorithmic models, and real-time inference',
+    description: 'Applied models, LLM workflows, and inference UIs',
   },
   {
     id: 'distributed-backend',
-    name: 'Distributed Systems & Data Engineering',
-    badge: 'Core',
+    name: 'Backend & Data Engineering',
     icon: Database,
     keywords: ['Backend', 'MySQL', 'Prisma', 'PostgreSQL', 'Redis', 'Database', 'SQL'],
-    description: 'Relational data modeling, ACID transactions, and high-throughput pipelines',
+    description: 'Distributed APIs, SQL modeling, and pipelines',
   },
   {
     id: 'frontend-design',
     name: 'Frontend & UI Architecture',
-    badge: 'Active',
     icon: Layout,
     keywords: ['Frontend', 'UI', 'Tailwind', 'CSS', 'JavaScript', 'Design Systems'],
-    description: 'Accessible client-side architecture, micro-interactions, and design tokens',
+    description: 'Accessible interfaces and component libraries',
   },
   {
     id: 'freelance-contract',
     name: 'Freelance & Contract Gigs',
-    badge: 'Hourly & Gigs',
     icon: Briefcase,
     keywords: ['Freelance', 'Contract', 'Gig', 'Contractor', 'Hourly', 'Consulting'],
-    description: 'Milestone projects, hourly consulting ($/hr), and independent contractor contracts',
+    description: 'Hourly consulting and fixed-scope milestones',
   },
 ];
 
-const TRENDING_KEYWORDS = [
-  'Freelance Gigs',
-  'Next.js 16',
-  'TypeScript',
-  'MySQL & Prisma',
-  'Cloud DevOps',
-  'AI Engineer',
-  'Remote Worldwide',
-];
+const QUICK_FILTERS = ['Next.js', 'TypeScript', 'Cloud DevOps', 'AI Engineer', 'Freelance'];
 
 interface PredictiveSearchBarProps {
   jobs: Job[];
   onSearch: (query: string) => void;
   onSelectJob?: (job: Job) => void;
   className?: string;
+  variant?: 'hero' | 'default';
 }
 
 export default function PredictiveSearchBar({
@@ -99,67 +82,68 @@ export default function PredictiveSearchBar({
   onSearch,
   onSelectJob,
   className = '',
+  variant = 'default',
 }: PredictiveSearchBarProps) {
   const [query, setQuery] = useState('');
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Close dropdown on click outside
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
         setIsOpen(false);
       }
     }
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape') setIsOpen(false);
+    }
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleEscape);
+    };
   }, []);
 
-  // Filter Categories matching user query
   const matchingCategories = useMemo(() => {
-    if (!query.trim()) {
-      return POPULAR_CATEGORIES;
-    }
+    if (!query.trim()) return POPULAR_CATEGORIES;
     const q = query.toLowerCase().trim();
-    return POPULAR_CATEGORIES.filter((cat) => {
-      const matchName = cat.name.toLowerCase().includes(q);
-      const matchDesc = cat.description.toLowerCase().includes(q);
-      const matchKey = cat.keywords.some((k) => k.toLowerCase().includes(q));
-      return matchName || matchDesc || matchKey;
-    });
+    return POPULAR_CATEGORIES.filter(
+      (cat) =>
+        cat.name.toLowerCase().includes(q) ||
+        cat.description.toLowerCase().includes(q) ||
+        cat.keywords.some((k) => k.toLowerCase().includes(q))
+    );
   }, [query]);
 
-  // Real-time matching jobs from props
   const matchingJobs = useMemo(() => {
     if (!query.trim()) return [];
     const q = query.toLowerCase().trim();
     return jobs
-      .filter((j) => {
-        const matchTitle = j.title.toLowerCase().includes(q);
-        const matchDept = j.department.toLowerCase().includes(q);
-        const matchComp = j.company?.name.toLowerCase().includes(q);
-        const matchSkills = j.skills.some((s) => s.toLowerCase().includes(q));
-        return matchTitle || matchDept || matchComp || matchSkills;
-      })
+      .filter(
+        (j) =>
+          j.title.toLowerCase().includes(q) ||
+          j.department.toLowerCase().includes(q) ||
+          j.company?.name.toLowerCase().includes(q) ||
+          j.skills.some((s) => s.toLowerCase().includes(q))
+      )
       .slice(0, 3);
   }, [query, jobs]);
 
-  // Compute job count per category
-  const getCategoryCount = (category: JobCategory) => {
-    return jobs.filter((j) => {
-      return category.keywords.some(
+  const getCategoryCount = (category: JobCategory) =>
+    jobs.filter((j) =>
+      category.keywords.some(
         (kw) =>
           j.title.toLowerCase().includes(kw.toLowerCase()) ||
           j.department.toLowerCase().includes(kw.toLowerCase()) ||
           j.skills.some((s) => s.toLowerCase().includes(kw.toLowerCase()))
-      );
-    }).length;
-  };
+      )
+    ).length;
 
   const handleSelectCategory = (category: JobCategory) => {
     setQuery(category.name);
     setIsOpen(false);
-    onSearch(category.name);
+    onSearch(category.keywords[0]);
   };
 
   const handleSelectKeyword = (keyword: string) => {
@@ -170,11 +154,8 @@ export default function PredictiveSearchBar({
 
   const handleSelectSpecificJob = (job: Job) => {
     setIsOpen(false);
-    if (onSelectJob) {
-      onSelectJob(job);
-    } else {
-      onSearch(job.title);
-    }
+    if (onSelectJob) onSelectJob(job);
+    else onSearch(job.title);
   };
 
   const handleFormSubmit = (e: React.FormEvent) => {
@@ -183,15 +164,18 @@ export default function PredictiveSearchBar({
     onSearch(query);
   };
 
-  return (
-    <div ref={containerRef} className={`relative w-full max-w-2xl ${className}`}>
-      {/* Search Input Bar */}
-      <form onSubmit={handleFormSubmit} className="relative z-30">
-        <div className="relative flex items-center bg-white rounded-2xl border border-neutral-300 hover:border-neutral-400 focus-within:border-neutral-900 focus-within:ring-2 focus-within:ring-neutral-900/10 shadow-sm transition-all duration-200">
-          <div className="pl-4 pr-2 text-neutral-400">
-            <Search className="w-4 h-4" />
-          </div>
+  const isHero = variant === 'hero';
 
+  return (
+    <div ref={containerRef} className={`relative w-full ${isHero ? 'max-w-[650px]' : 'max-w-xl'} ${className}`}>
+      <form onSubmit={handleFormSubmit} className="relative z-30">
+        <div
+          className={`flex items-center bg-white rounded-lg overflow-hidden transition-all ${
+            isHero
+              ? 'h-14 pl-5 pr-1.5 shadow-[0_12px_32px_-8px_rgba(0,0,0,0.35)]'
+              : 'h-12 pl-4 pr-1 border border-[#c5c6c9] focus-within:border-[#222325]'
+          }`}
+        >
           <input
             type="text"
             value={query}
@@ -200,11 +184,12 @@ export default function PredictiveSearchBar({
               if (!isOpen) setIsOpen(true);
             }}
             onFocus={() => setIsOpen(true)}
-            placeholder="Search roles, skills, or global tech stacks (e.g. Next.js, Cloud, AI)..."
-            className="w-full py-3.5 pr-20 text-xs sm:text-sm text-neutral-900 placeholder:text-neutral-400 bg-transparent border-0 focus:outline-hidden focus:ring-0"
+            placeholder="Search for any role, skill, or service..."
+            className={`w-full pr-2 text-[#222325] placeholder:text-[#74767e] bg-transparent border-0 focus:outline-hidden focus:ring-0 ${
+              isHero ? 'text-base' : 'text-sm'
+            }`}
           />
 
-          {/* Clear Button */}
           {query && (
             <button
               type="button"
@@ -212,41 +197,37 @@ export default function PredictiveSearchBar({
                 setQuery('');
                 setIsOpen(true);
               }}
-              className="p-1.5 mr-1 text-neutral-400 hover:text-neutral-700 rounded-md transition-colors"
-              aria-label="Clear search input"
+              className="p-1.5 mr-1 text-[#74767e] hover:text-[#222325] rounded-md transition-colors"
+              aria-label="Clear search"
             >
-              <X className="w-3.5 h-3.5" />
+              <X className="w-4 h-4" />
             </button>
           )}
 
-          {/* Submit Action Button */}
-          <div className="pr-1.5">
-            <button
-              type="submit"
-              className="px-4 py-2 text-xs font-semibold text-white bg-neutral-900 hover:bg-neutral-800 rounded-xl transition-all shadow-xs flex items-center gap-1.5 shrink-0"
-            >
-              <span>Explore</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
+          <button
+            type="submit"
+            aria-label="Search roles"
+            className={`flex items-center justify-center rounded-md text-white transition-colors shrink-0 ${
+              isHero
+                ? 'w-11 h-11 bg-[#003912] hover:bg-brand-primary'
+                : 'px-4 h-10 bg-brand-primary hover:bg-brand-primary-hover text-sm font-semibold gap-1.5'
+            }`}
+          >
+            <Search className={isHero ? 'w-5 h-5' : 'w-4 h-4'} />
+            {!isHero && <span>Search</span>}
+          </button>
         </div>
       </form>
 
-      {/* Predictive Suggestions Dropdown */}
       {isOpen && (
-        <div className="absolute left-0 right-0 top-full mt-2 z-40 bg-white rounded-2xl border border-neutral-200/90 shadow-xl overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150 text-xs divide-y divide-neutral-100 max-h-[440px] overflow-y-auto">
-          
-          {/* SECTION 1: POPULAR / MATCHING CATEGORIES */}
-          <div className="p-3">
-            <div className="flex items-center justify-between px-2 pb-2 text-[11px] font-semibold text-neutral-400 uppercase tracking-wider font-mono">
-              <span className="flex items-center gap-1.5">
-                <Sparkles className="w-3 h-3 text-neutral-500" />
-                <span>{query ? 'Matching Categories' : 'Popular Job Categories'}</span>
-              </span>
-              <span>{matchingCategories.length} categories</span>
+        <div className="absolute left-0 right-0 top-full mt-2 z-40 bg-white rounded-lg border border-[#e4e5e7] shadow-2xl overflow-hidden max-h-[420px] overflow-y-auto divide-y divide-[#efeff0]">
+          <div className="p-2.5">
+            <div className="flex items-center justify-between px-2.5 pb-1.5 text-xs font-semibold text-[#74767e]">
+              <span>{query ? 'Matching categories' : 'Popular categories'}</span>
+              <span className="font-mono tabular-nums">{matchingCategories.length}</span>
             </div>
 
-            <div className="space-y-1">
+            <div className="space-y-0.5">
               {matchingCategories.map((category) => {
                 const Icon = category.icon;
                 const count = getCategoryCount(category);
@@ -255,127 +236,84 @@ export default function PredictiveSearchBar({
                     key={category.id}
                     type="button"
                     onClick={() => handleSelectCategory(category)}
-                    className="w-full text-left p-2.5 rounded-xl hover:bg-neutral-50 border border-transparent hover:border-neutral-200/70 transition-all flex items-center justify-between group"
+                    className="w-full text-left px-2.5 py-2 rounded-md hover:bg-[#f5f5f5] transition-colors flex items-center justify-between group"
                   >
-                    <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-lg bg-neutral-100 group-hover:bg-neutral-900 group-hover:text-white transition-colors flex items-center justify-center text-neutral-700 shrink-0">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-8 h-8 rounded-md bg-[#f5f5f5] group-hover:bg-brand-light group-hover:text-brand-primary transition-colors flex items-center justify-center text-[#404145] shrink-0">
                         <Icon className="w-4 h-4" />
                       </div>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="font-semibold text-neutral-900 group-hover:text-neutral-950">
-                            {category.name}
-                          </span>
-                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-neutral-100 text-neutral-600 font-mono">
-                            {category.badge}
-                          </span>
-                        </div>
-                        <p className="text-[11px] text-neutral-500 line-clamp-1 mt-0.5">
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-[#222325] truncate">
+                          {category.name}
+                        </p>
+                        <p className="text-[11px] text-[#62646a] truncate">
                           {category.description}
                         </p>
                       </div>
                     </div>
-
-                    <div className="flex items-center gap-2 pl-2 shrink-0">
-                      <span className="text-[11px] font-mono text-neutral-500 bg-neutral-100 px-2 py-0.5 rounded-md">
-                        {count} {count === 1 ? 'role' : 'roles'}
-                      </span>
-                      <ArrowRight className="w-3.5 h-3.5 text-neutral-300 group-hover:text-neutral-800 group-hover:translate-x-0.5 transition-all" />
-                    </div>
+                    <span className="text-[11px] font-mono tabular-nums text-[#74767e] pl-3 shrink-0">
+                      {count} {count === 1 ? 'role' : 'roles'}
+                    </span>
                   </button>
                 );
               })}
 
               {matchingCategories.length === 0 && (
-                <div className="py-4 text-center text-neutral-500 text-xs">
-                  No predefined category found. Press Enter to search custom keyword &ldquo;{query}&rdquo;.
-                </div>
+                <p className="py-4 px-2 text-center text-xs text-[#62646a]">
+                  Press Enter to search for &ldquo;{query}&rdquo;.
+                </p>
               )}
             </div>
           </div>
 
-          {/* SECTION 2: LIVE MATCHING POSITIONS (IF QUERY ENTERED) */}
           {query.trim().length > 1 && matchingJobs.length > 0 && (
-            <div className="p-3 bg-neutral-50/50">
-              <div className="flex items-center justify-between px-2 pb-2 text-[11px] font-semibold text-neutral-400 uppercase tracking-wider font-mono">
-                <span className="flex items-center gap-1.5">
-                  <Briefcase className="w-3 h-3 text-neutral-500" />
-                  <span>Direct Role Matches</span>
-                </span>
-                <span>{matchingJobs.length} live roles</span>
-              </div>
-
-              <div className="space-y-1.5">
+            <div className="p-2.5 bg-[#fafafa]">
+              <p className="px-2.5 pb-1.5 text-xs font-semibold text-[#74767e]">
+                Direct matches
+              </p>
+              <div className="space-y-1">
                 {matchingJobs.map((job) => (
                   <button
                     key={job.id}
                     type="button"
                     onClick={() => handleSelectSpecificJob(job)}
-                    className="w-full text-left p-2.5 bg-white rounded-xl border border-neutral-200/80 hover:border-neutral-900 transition-all flex items-center justify-between group"
+                    className="w-full text-left px-3 py-2.5 bg-white rounded-md border border-[#e4e5e7] hover:border-brand-primary transition-colors flex items-center justify-between gap-3"
                   >
-                    <div>
-                      <div className="font-semibold text-neutral-900">{job.title}</div>
-                      <div className="flex items-center gap-2 text-[11px] text-neutral-500 mt-0.5">
-                        <span className="font-medium text-neutral-700">{job.company?.name}</span>
-                        <span>·</span>
-                        <span className="flex items-center gap-1">
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-[#222325] truncate">{job.title}</p>
+                      <p className="text-[11px] text-[#62646a] inline-flex items-center gap-1.5 mt-0.5">
+                        <span>{job.company?.name}</span>
+                        <span aria-hidden="true">·</span>
+                        <span className="inline-flex items-center gap-1">
                           <MapPin className="w-3 h-3" />
-                          <span>{job.isRemote ? 'Worldwide Remote' : job.location}</span>
+                          {job.isRemote ? 'Remote' : job.location}
                         </span>
-                      </div>
+                      </p>
                     </div>
-
-                    <div className="text-right shrink-0 pl-3">
-                      <span className="font-mono text-xs font-semibold text-neutral-900">
-                        ${(job.salaryMin / 1000).toFixed(0)}k – ${(job.salaryMax / 1000).toFixed(0)}k
-                      </span>
-                      <span className="block text-[10px] text-emerald-700 font-medium">View vacancy</span>
-                    </div>
+                    <span className="font-mono tabular-nums text-xs font-semibold text-[#222325] shrink-0">
+                      ${(job.salaryMin / 1000).toFixed(0)}k–${(job.salaryMax / 1000).toFixed(0)}k
+                    </span>
                   </button>
                 ))}
               </div>
             </div>
           )}
 
-          {/* SECTION 3: TRENDING TECHNOLOGIES */}
-          <div className="p-3 bg-white">
-            <div className="px-2 pb-2 flex items-center gap-1.5 text-[11px] font-semibold text-neutral-400 uppercase tracking-wider font-mono">
-              <TrendingUp className="w-3 h-3 text-neutral-500" />
-              <span>Trending Tech Stacks & Filters</span>
-            </div>
-            <div className="flex flex-wrap gap-1.5 px-2">
-              {TRENDING_KEYWORDS.map((kw) => (
-                <button
-                  key={kw}
-                  type="button"
-                  onClick={() => handleSelectKeyword(kw)}
-                  className="px-2.5 py-1 text-xs font-mono text-neutral-700 bg-neutral-100 hover:bg-neutral-900 hover:text-white rounded-lg transition-colors"
-                >
-                  {kw}
-                </button>
-              ))}
-            </div>
+          <div className="px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+            <span className="text-[11px] text-[#74767e]">Popular:</span>
+            {QUICK_FILTERS.map((kw) => (
+              <button
+                key={kw}
+                type="button"
+                onClick={() => handleSelectKeyword(kw)}
+                className="text-xs font-semibold text-[#404145] hover:text-brand-primary transition-colors"
+              >
+                {kw}
+              </button>
+            ))}
           </div>
         </div>
       )}
-
-      {/* QUICK SUGGESTION PILLS BELOW THE SEARCH BAR */}
-      <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs text-neutral-500">
-        <span className="font-medium text-neutral-400 text-[11px]">Popular:</span>
-        {['Full-Stack Next.js', 'Cloud SRE', 'AI Interface', 'MySQL & Prisma'].map((label) => (
-          <button
-            key={label}
-            type="button"
-            onClick={() => {
-              setQuery(label);
-              onSearch(label);
-            }}
-            className="text-[11px] font-medium text-neutral-600 hover:text-neutral-950 underline underline-offset-2 transition-colors"
-          >
-            {label}
-          </button>
-        ))}
-      </div>
     </div>
   );
 }

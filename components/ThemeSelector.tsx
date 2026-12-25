@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { useTheme, THEME_OPTIONS, ThemeColor } from '@/lib/ThemeContext';
-import { Palette, Check, ChevronDown } from 'lucide-react';
+import { Check } from 'lucide-react';
 
 export default function ThemeSelector() {
   const { theme, setTheme, currentOption } = useTheme();
@@ -23,17 +23,14 @@ export default function ThemeSelector() {
     <div className="relative" ref={containerRef}>
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-neutral-200/90 hover:border-neutral-300 bg-white hover:bg-neutral-50 transition-all text-xs font-medium text-neutral-700 shadow-2xs"
-        title="Change App Accent Color Palette"
+        className="w-8 h-8 flex items-center justify-center rounded-full border border-neutral-200 hover:border-neutral-300 bg-white hover:bg-neutral-50 transition-all"
+        title={`Theme: ${currentOption.name}`}
         aria-label="Change Color Theme"
       >
         <span
-          className="w-3.5 h-3.5 rounded-full shrink-0 shadow-xs ring-1 ring-black/10"
+          className="w-3.5 h-3.5 rounded-full shrink-0 ring-1 ring-black/10"
           style={{ backgroundColor: currentOption.colorHex }}
         />
-        <span className="hidden sm:inline font-medium text-neutral-800">{currentOption.name}</span>
-        <Palette className="w-3.5 h-3.5 text-neutral-400" />
-        <ChevronDown className="w-3 h-3 text-neutral-400" />
       </button>
 
       {isOpen && (
